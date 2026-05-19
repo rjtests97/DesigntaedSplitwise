@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Plus, X, Check, ChevronRight, ArrowRight, Trash2, Sparkles,
   Receipt, Users, Home as HomeIcon, Pencil, PartyPopper, AlertCircle,
-  Copy, FolderOpen, Layers
+  Copy, FolderOpen, Layers, Whatsapp
 } from 'lucide-react';
 import {
   LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip
@@ -59,11 +59,11 @@ const SEED_DATA = {
       name: 'Pune Trip',
       createdAt: 1747440000000,
       friends: [
-        { id: 'f-rahul',   name: 'Rahul',   upi: '' },
+        { id: 'f-rahul',   name: 'Rahul',   upi: 'rahul@upi' },
         { id: 'f-yash',    name: 'Yash',    upi: '' },
-        { id: 'f-pragati', name: 'Pragati', upi: '' },
+        { id: 'f-pragati', name: 'Pragati', upi: 'pragati@upi' },
         { id: 'f-shamika', name: 'Shamika', upi: '' },
-        { id: 'f-darshit', name: 'Darshit', upi: '' },
+        { id: 'f-darshit', name: 'Darshit', upi: 'darshit@upi' },
         { id: 'f-deep',    name: 'Deep',    upi: '' },
         { id: 'f-jasraj',  name: 'Jasraj',  upi: '' },
       ],
@@ -76,6 +76,15 @@ const SEED_DATA = {
         { id: 'e6', date: '2026-05-17', description: 'Care Taker',          category: 'Misc',          paidBy: 'f-darshit', amount: 400,  splitType: 'equal',  splitWith: ['f-rahul','f-yash','f-pragati','f-shamika','f-darshit','f-deep'], notes: '' },
         { id: 'e7', date: '2026-05-17', description: 'Care Taker Initial Funds', category: 'Misc',     paidBy: 'f-shamika', amount: 1000, splitType: 'equal',  splitWith: ['f-rahul','f-yash','f-pragati','f-shamika','f-deep'],            notes: '' },
         { id: 'e8', date: '2026-05-17', description: 'Deep Stay',           category: 'Stay',          paidBy: 'f-pragati', amount: 3083, splitType: 'custom', splitWith: ['f-deep'], customShares: { 'f-deep': 3083 }, notes: '' },
+        { id: 'e9', date: '2026-05-18', description: 'Late Night Biryani',  category: 'Food',          paidBy: 'f-rahul',   amount: 1200, splitType: 'equal',  splitWith: ['f-rahul','f-pragati','f-shamika'], notes: 'Ordered from Zomato' },
+        { id: 'e10', date: '2026-05-18', description: 'Cab to Club',        category: 'Travel',        paidBy: 'f-yash',    amount: 500,  splitType: 'equal',  splitWith: ['f-rahul','f-yash','f-pragati','f-deep'], notes: 'Uber XL' },
+        { id: 'e11', date: '2026-05-18', description: 'Club Entry Fees',    category: 'Entertainment', paidBy: 'f-deep',    amount: 3000, splitType: 'equal',  splitWith: ['f-rahul','f-yash','f-pragati','f-shamika','f-deep'], notes: 'Cover charge' },
+        { id: 'e12', date: '2026-05-18', description: 'Drinks at Club',     category: 'Entertainment', paidBy: 'f-pragati', amount: 4500, splitType: 'custom', splitWith: ['f-rahul','f-yash','f-pragati','f-shamika','f-darshit','f-deep'], customShares: { 'f-rahul': 1000, 'f-yash': 800, 'f-pragati': 700, 'f-shamika': 900, 'f-darshit': 600, 'f-deep': 500 }, notes: 'Everyone got their own' },
+        { id: 'e13', date: '2026-05-19', description: 'Brunch',             category: 'Food',          paidBy: 'f-shamika', amount: 1800, splitType: 'equal',  splitWith: ['f-rahul','f-pragati','f-shamika','f-deep'], notes: '' },
+        { id: 'e14', date: '2026-05-19', description: 'Souvenirs',          category: 'Shopping',      paidBy: 'f-darshit', amount: 700,  splitType: 'equal',  splitWith: ['f-rahul','f-yash','f-darshit'], notes: 'Small gifts for family' },
+        { id: 'e15', date: '2026-05-19', description: 'Expressway Toll',    category: 'Travel',        paidBy: 'f-deep',    amount: 250,  splitType: 'equal',  splitWith: ['f-rahul','f-yash','f-pragati','f-shamika','f-darshit','f-deep'], notes: '' },
+        { id: 'e16', date: '2026-05-19', description: 'Petrol',             category: 'Travel',        paidBy: 'f-rahul',   amount: 1500, splitType: 'equal',  splitWith: ['f-rahul','f-yash','f-pragati','f-shamika','f-darshit','f-deep'], notes: 'Full tank for return' },
+        { id: 'e17', date: '2026-05-19', description: 'Jasraj share',       category: 'Misc',          paidBy: 'f-jasraj',  amount: 2500, splitType: 'custom', splitWith: ['f-jasraj'], customShares: { 'f-jasraj': 2500 }, notes: 'Initial contribution from Jasraj' },
       ],
     },
     {
@@ -159,9 +168,10 @@ export default function App() {
   const [activeEventId, setActiveEventId] = useState(SEED_DATA.activeEventId);
 
   const [tab, setTab]     = useState('home');
-  const [modal, setModal] = useState(null); // 'expense' | 'person' | 'editEvent' | 'newEvent' | 'switcher'
+  const [modal, setModal] = useState(null); // 'expense' | 'person' | 'editEvent' | 'newEvent' | 'switcher' | 'personDetail'
   const [editingExpense, setEditingExpense] = useState(null);
   const [editingPerson,  setEditingPerson]  = useState(null);
+  const [personDetail, setPersonDetail] = useState(null); // New state for person drill-down
   const [toast, setToast] = useState(null);
 
   /* Inject fonts */
@@ -265,6 +275,23 @@ export default function App() {
     }
     setEditingPerson(null); setModal(null);
   };
+  const markSettlementPaid = (settlement) => {
+    const newExpense = {
+      id: newId('e'),
+      date: new Date().toISOString().slice(0, 10),
+      description: `Settlement: ${settlement.from} to ${settlement.to}`,
+      category: 'Misc',
+      paidBy: settlement.fromId,
+      amount: settlement.amount,
+      splitType: 'custom',
+      splitWith: [settlement.toId],
+      customShares: { [settlement.toId]: settlement.amount },
+      notes: 'Marked as paid settlement',
+      isSettlement: true,
+    };
+    updateActive({ expenses: [newExpense, ...expenses] });
+    flash('Settlement marked as paid ✓');
+  };
   const deletePerson = (id) => {
     const inUse = expenses.some(e => e.paidBy === id || e.splitWith?.includes(id));
     if (inUse) { flash("Can't delete — they're in some expenses"); return; }
@@ -325,7 +352,6 @@ export default function App() {
         .ds-no-scroll { overflow: hidden; }
         .ds-scroll-y { overflow-y: auto; -webkit-overflow-scrolling: touch; }
       `}</style>
-
       <div className="ds-app">
         <div className="relative mx-auto" style={{ maxWidth: 480, paddingBottom: 130 }}>
 
@@ -364,6 +390,8 @@ export default function App() {
                                        onSwitchEvent={() => setModal('switcher')}
                                        onResetAll={resetAll}
                                        onClearActive={clearActive}
+                                       onViewPersonDetail={(p) => setPersonDetail(p)} // New prop to open person detail
+                                       onMarkSettlementPaid={markSettlementPaid}
                                   />}
           </main>
 
@@ -375,8 +403,8 @@ export default function App() {
             <div className="fixed z-50 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full text-[13px] font-semibold ds-fade-in"
                  style={{ bottom: 124, background: 'var(--ink)', color: 'var(--cream)', boxShadow: '0 10px 30px rgba(15,36,33,0.18)' }}>
               {toast}
-            </div>
-          )}
+                </div>
+                  )}
 
           {/* Modals */}
           {modal === 'expense' && (
@@ -393,6 +421,16 @@ export default function App() {
               person={editingPerson}
               onClose={() => { setModal(null); setEditingPerson(null); }}
               onSave={savePerson}
+            />
+          )}
+          {personDetail && (
+            <PersonDetailSheet
+              person={personDetail}
+              friends={friends}
+              expenses={expenses}
+              balances={balances}
+              settlements={settlements}
+              onClose={() => setPersonDetail(null)}
             />
           )}
           {modal === 'editEvent' && (
@@ -418,10 +456,10 @@ export default function App() {
               onRename={(id, name) => renameEvent(id, name)}
               onDelete={deleteEvent}
               onClose={() => setModal(null)}
-            />
-          )}
-        </div>
-      </div>
+        />
+      )}
+    </div>
+             </div>
     </>
   );
 }
@@ -431,10 +469,11 @@ export default function App() {
    ============================================================ */
 function HomePage({ activeEvent, friends, expenses, balances, settlements, goTab, onAddPerson }) {
   const total    = expenses.reduce((s, e) => s + (e.amount || 0), 0);
-  const owed     = balances.filter(b => b.net < -0.01).length;
-  const receives = balances.filter(b => b.net >  0.01).length;
+  const owedCount     = balances.filter(b => b.net < -0.01).length;
+  const receivesCount = balances.filter(b => b.net >  0.01).length;
+  const totalOwed = balances.reduce((sum, b) => sum + Math.abs(Math.min(0, b.net)), 0);
+  const totalReceives = balances.reduce((sum, b) => sum + Math.max(0, b.net), 0);
   const settled  = balances.length > 0 && settlements.length === 0;
-
   const trend = useMemo(() => {
     const buckets = {};
     expenses.forEach(e => {
@@ -468,11 +507,10 @@ function HomePage({ activeEvent, friends, expenses, balances, settlements, goTab
                 className="ds-press mt-6 w-full h-14 rounded-2xl flex items-center justify-center gap-2 font-bold text-[15px]"
                 style={{ background: 'var(--ink)', color: 'var(--cream)' }}>
           <Plus size={18} strokeWidth={2.5} /> Add first person
-        </button>
-      </div>
-    );
+               </button>
+             </div>
+          );
   }
-
   return (
     <div className="ds-fade-in pt-2">
       {/* Hero */}
@@ -502,9 +540,9 @@ function HomePage({ activeEvent, friends, expenses, balances, settlements, goTab
               <div className="font-bold text-[15px]" style={{ color: 'var(--ink)' }}>All settled up</div>
               <div className="text-[13.5px] mt-0.5 font-medium" style={{ color: 'var(--ink-soft)' }}>
                 {expenses.length > 0 ? 'Nobody owes anyone. Beautifully clean books.' : 'Add an expense to get going.'}
-              </div>
-            </div>
           </div>
+      </div>
+        </div>
         ) : (
           <button onClick={() => goTab('people')} className="ds-press ds-card p-5 w-full text-left"
                   style={{ background: 'linear-gradient(135deg, var(--cream-dim) 0%, #fff 70%)' }}>
@@ -517,9 +555,9 @@ function HomePage({ activeEvent, friends, expenses, balances, settlements, goTab
                   {settlements.length} {settlements.length === 1 ? 'transfer' : 'transfers'}
                 </div>
                 <div className="text-[13.5px] mt-1 font-medium" style={{ color: 'var(--ink-soft)' }}>
-                  {receives} {receives === 1 ? 'receives' : 'receive'} • {owed} {owed === 1 ? 'owes' : 'owe'}
+                  {receivesCount} {receivesCount === 1 ? 'person receives' : 'people receive'} {fmt(totalReceives)} • {owedCount} {owedCount === 1 ? 'person owes' : 'people owe'} {fmt(totalOwed)}
+        </div>
                 </div>
-              </div>
               <ChevronRight size={20} style={{ color: 'var(--ink-faint)' }} />
             </div>
             <div className="mt-4 space-y-2">
@@ -537,8 +575,8 @@ function HomePage({ activeEvent, friends, expenses, balances, settlements, goTab
                 <div className="text-[12.5px] pt-1 font-semibold" style={{ color: 'var(--ink-faint)' }}>
                   + {settlements.length - 2} more
                 </div>
-              )}
-            </div>
+                    )}
+                  </div>
           </button>
         )}
       </section>
@@ -678,8 +716,8 @@ function formatDateGroup(iso) {
    PEOPLE / SETTLE / SETTINGS
    ============================================================ */
 function PeoplePage({ friends, balances, settlements, activeEvent,
-                     onAddPerson, onEditPerson, onEditEvent, onSwitchEvent,
-                     onResetAll, onClearActive }) {
+                     onAddPerson, onEditPerson, onViewPersonDetail, onEditEvent, onSwitchEvent,
+                     onResetAll, onClearActive, onMarkSettlementPaid }) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
@@ -698,7 +736,7 @@ function PeoplePage({ friends, balances, settlements, activeEvent,
           </div>
         ) : (
           <div className="mt-3 space-y-2">
-            {settlements.map((s, i) => <SettlementRow key={i} s={s} />)}
+            {settlements.map((s, i) => <SettlementRow key={i} s={s} onMarkAsPaid={onMarkSettlementPaid} />)}
             <div className="text-[12px] mt-3 px-2 font-medium" style={{ color: 'var(--ink-faint)' }}>
               <Sparkles size={11} className="inline -mt-0.5 mr-1" />
               Optimised to the minimum number of transfers.
@@ -724,12 +762,13 @@ function PeoplePage({ friends, balances, settlements, activeEvent,
           {friends.map(f => {
             const bal = balances.find(b => b.id === f.id);
             return (
-              <div key={f.id} className="ds-card p-3.5 flex items-center gap-3">
-                <Avatar name={f.name} size={38} />
-                <div className="min-w-0 flex-1">
-                  <div className="font-bold truncate" style={{ color: 'var(--ink)' }}>{f.name}</div>
-                  {f.upi && <div className="text-[12.5px] truncate font-medium" style={{ color: 'var(--ink-faint)' }}>{f.upi}</div>}
-                </div>
+              <button key={f.id} className="ds-card p-3.5 flex items-center gap-3 ds-press w-full text-left"
+                      onClick={() => onViewPersonDetail(f)}>
+                  <Avatar name={f.name} size={38} />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold truncate" style={{ color: 'var(--ink)' }}>{f.name}</div>
+                    {f.upi && <div className="text-[12.5px] truncate font-medium" style={{ color: 'var(--ink-faint)' }}>{f.upi}</div>}
+                  </div>
                 {bal && (
                   <div className="text-right">
                     <div className="ds-num font-bold text-[14px]"
@@ -741,10 +780,10 @@ function PeoplePage({ friends, balances, settlements, activeEvent,
                     </div>
                   </div>
                 )}
-                <button onClick={() => onEditPerson(f)} className="ds-tap w-8 h-8 -mr-1 flex items-center justify-center rounded-full" style={{ color: 'var(--ink-faint)' }}>
+                <div onClick={(e) => { e.stopPropagation(); onEditPerson(f); }} className="ds-tap w-8 h-8 -mr-1 flex items-center justify-center rounded-full" style={{ color: 'var(--ink-faint)' }}>
                   <Pencil size={14} />
-                </button>
               </div>
+              </button>
             );
           })}
         </div>
@@ -869,18 +908,20 @@ function ExpenseRow({ e, friends, onClick, expanded }) {
   const payer = friends.find(f => f.id === e.paidBy);
   const cat = CATEGORIES.find(c => c.id === e.category) || CATEGORIES[5];
   const splitNames = (e.splitWith || []).map(id => friends.find(f => f.id === id)?.name).filter(Boolean);
+  const isSettlement = e.isSettlement; // Added for settlement badge
   return (
     <button onClick={onClick}
             className="ds-tap ds-press ds-card w-full p-3.5 flex items-center gap-3 text-left"
             style={{ cursor: onClick ? 'pointer' : 'default' }}>
       <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-[20px] ring-1 ${cat.tint}`}>
-        {cat.emoji}
+        {isSettlement ? <ArrowRight size={20} /> : cat.emoji}
       </div>
       <div className="min-w-0 flex-1">
         <div className="font-bold truncate" style={{ color: 'var(--ink)' }}>{e.description}</div>
         <div className="text-[12.5px] truncate font-medium" style={{ color: 'var(--ink-faint)' }}>
           {payer?.name || '—'} paid · {e.splitType === 'equal' ? `split ${splitNames.length}-ways` : `custom split`}
           {expanded && e.notes ? ` · ${e.notes}` : ''}
+          {isSettlement && <span className="ml-2 px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 text-[10px] font-bold">↔ Settled</span>}
         </div>
       </div>
       <div className="text-right">
@@ -893,11 +934,25 @@ function ExpenseRow({ e, friends, onClick, expanded }) {
   );
 }
 
-function SettlementRow({ s }) {
+function SettlementRow({ s, onMarkAsPaid }) {
   const copy = () => {
     const text = `${s.from} pays ${s.to} ${fmt2(s.amount)}${s.toUpi ? ` (${s.toUpi})` : ''}`;
     navigator.clipboard?.writeText(text);
   };
+
+  const generateUpiLink = () => {
+    if (!s.toUpi) return;
+    const amount = s.amount.toFixed(2);
+    const url = `upi://pay?pa=${s.toUpi}&pn=${encodeURIComponent(s.to)}&am=${amount}&cu=INR&mc=0000`;
+    window.open(url, '_blank');
+  };
+
+  const generateWhatsAppLink = () => {
+    const message = `Hey ${s.to}, ${s.from} owes you ${fmt2(s.amount)} for the group expenses. Please pay.`;
+    const url = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank');
+  };
+
   return (
     <div className="ds-card p-4">
       <div className="flex items-center gap-2">
@@ -908,14 +963,32 @@ function SettlementRow({ s }) {
         <span className="font-bold" style={{ color: 'var(--ink)' }}>{s.to}</span>
         <span className="ml-auto ds-num ds-serif font-semibold text-[20px]" style={{ color: 'var(--mint-deep)' }}>{fmt(s.amount)}</span>
       </div>
-      {s.toUpi && (
+      {(s.toUpi || onMarkAsPaid) && (
         <div className="mt-2.5 pt-2.5 flex items-center justify-between" style={{ borderTop: '1px solid var(--line-soft)' }}>
           <div className="text-[12.5px] font-medium" style={{ color: 'var(--ink-faint)' }}>
             Pay to <span className="font-bold" style={{ color: 'var(--ink-soft)' }}>{s.toUpi}</span>
+             </div>
+          <div className="flex gap-2">
+            {s.toUpi && (
+              <button onClick={generateUpiLink} className="ds-tap flex items-center gap-1 text-[12.5px] font-bold"
+                      style={{ color: 'var(--mint-deep)' }} disabled={!s.toUpi}>
+                <span className="inline-block -mt-0.5">💸</span> Pay
+              </button>
+            )}
+            <button onClick={generateWhatsAppLink} className="ds-tap flex items-center gap-1 text-[12.5px] font-bold"
+                    style={{ color: 'var(--mint-deep)' }}>
+              <Whatsapp size={13} /> Share
+            </button>
+            <button onClick={copy} className="ds-tap flex items-center gap-1 text-[12.5px] font-bold" style={{ color: 'var(--mint-deep)' }}>
+              <Copy size={11} /> Copy
+            </button>
+            {onMarkAsPaid && (
+              <button onClick={() => onMarkAsPaid(s)} className="ds-tap flex items-center gap-1 text-[12.5px] font-bold"
+                      style={{ color: 'var(--mint-deep)' }}>
+                <Check size={13} strokeWidth={2.8} /> Mark as Paid
+              </button>
+            )}
           </div>
-          <button onClick={copy} className="ds-tap flex items-center gap-1 text-[12.5px] font-bold" style={{ color: 'var(--mint-deep)' }}>
-            <Copy size={11} /> Copy
-          </button>
         </div>
       )}
     </div>
@@ -1001,9 +1074,9 @@ function Sheet({ title, onClose, children, footer }) {
             {footer}
           </div>
         )}
-      </div>
-    </div>
-  );
+        </div>
+                </div>
+          );
 }
 
 function FieldLabel({ children }) {
@@ -1251,6 +1324,87 @@ function PersonSheet({ person, onClose, onSave }) {
   );
 }
 
+function PersonDetailSheet({ person, friends, expenses, balances, settlements, onClose }) {
+  const balance = balances.find(b => b.id === person.id);
+  const relevantExpenses = expenses.filter(e => e.paidBy === person.id || e.splitWith?.includes(person.id))
+                                   .sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+  const relevantSettlements = settlements.filter(s => s.fromId === person.id || s.toId === person.id);
+
+  return (
+    <Sheet title={person.name} onClose={onClose}>
+      <div className="ds-card p-4 flex items-center gap-3">
+        <Avatar name={person.name} size={48} />
+        <div className="min-w-0 flex-1">
+          <div className="font-bold truncate" style={{ color: 'var(--ink)' }}>{person.name}</div>
+          {person.upi && <div className="text-[13.5px] truncate font-medium" style={{ color: 'var(--ink-faint)' }}>{person.upi}</div>}
+        </div>
+        {balance && (
+          <div className="text-right">
+            <div className="ds-num font-bold text-[16px]"
+                 style={{ color: balance.net > 0.01 ? 'var(--sage)' : balance.net < -0.01 ? 'var(--coral)' : 'var(--ink-faint)' }}>
+              {balance.net > 0 ? '+' : balance.net < 0 ? '−' : ''}{fmt(balance.net)}
+            </div>
+            <div className="text-[11.5px] uppercase tracking-wider font-bold" style={{ color: 'var(--ink-faint)' }}>
+              {balance.net > 0.01 ? 'gets back' : balance.net < -0.01 ? 'owes' : 'settled'}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <FieldLabel>Summary</FieldLabel>
+      <div className="ds-card p-4 space-y-2">
+        <div className="flex justify-between items-center">
+          <span className="font-semibold" style={{ color: 'var(--ink)' }}>Total Paid:</span>
+          <span className="ds-num font-bold" style={{ color: 'var(--ink)' }}>{fmt(balance?.paid || 0)}</span>
+        </div>
+        <div className="flex justify-between items-center">
+          <span className="font-semibold" style={{ color: 'var(--ink)' }}>Total Owed:</span>
+          <span className="ds-num font-bold" style={{ color: 'var(--ink)' }}>{fmt(balance?.owed || 0)}</span>
+        </div>
+        <div className="ds-divider" />
+        <div className="flex justify-between items-center pt-2">
+          <span className="ds-serif text-lg font-semibold" style={{ color: 'var(--ink)' }}>Net Balance:</span>
+          <span className="ds-num ds-serif text-lg font-bold"
+                style={{ color: balance?.net > 0.01 ? 'var(--sage)' : balance?.net < -0.01 ? 'var(--coral)' : 'var(--ink)' }}>
+            {balance?.net > 0 ? '+' : balance?.net < 0 ? '−' : ''}{fmt(balance?.net || 0)}
+          </span>
+        </div>
+      </div>
+
+      {relevantExpenses.length > 0 && (
+        <>
+          <FieldLabel>Recent Expenses</FieldLabel>
+          <div className="space-y-2">
+            {relevantExpenses.slice(0, 5).map(e => <ExpenseRow key={e.id} e={e} friends={friends} expanded />)}
+          </div>
+        </>
+      )}
+
+      {relevantSettlements.length > 0 && (
+        <>
+          <FieldLabel>Recent Settlements</FieldLabel>
+          <div className="space-y-2">
+            {relevantSettlements.slice(0, 3).map((s, i) => (
+              <div key={i} className="ds-card p-3 flex items-center gap-2 text-[14px]">
+                <Avatar name={s.fromId === person.id ? s.to : s.from} size={30} />
+                <span className="font-semibold" style={{ color: 'var(--ink)' }}>
+                  {s.fromId === person.id ? `Paid to ${s.to}` : `${s.from} paid you`}
+                </span>
+                <span className="ml-auto ds-num font-bold"
+                      style={{ color: s.fromId === person.id ? 'var(--coral)' : 'var(--sage)' }}>
+                  {s.fromId === person.id ? '−' : '+'}{fmt(s.amount)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div style={{ height: 8 }} />
+    </Sheet>
+  );
+}
+
 function EventEditSheet({ event, onSave, onClose }) {
   const [name, setName] = useState(event?.name || '');
   const ref = useRef(null);
@@ -1455,3 +1609,4 @@ function ConfirmSheet({ title, body, danger, onConfirm, onCancel }) {
     </Sheet>
   );
 }
+
